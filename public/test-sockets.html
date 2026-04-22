@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Notificaciones - Health Grid</title>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body style="font-family: Arial; padding: 20px;">
+    <h2>Prueba de Notificaciones en Tiempo Real (Módulo 8)</h2>
+    <div>
+        <label>User ID (del JWT de mock-login):</label>
+        <input type="text" id="userId" placeholder="Ingresa ID Mongo del usuario" style="width: 250px;">
+        <button onclick="conectar()">Conectar y Suscribir</button>
+    </div>
+    <hr>
+    <h3>Notificaciones Recibidas:</h3>
+    <ul id="notificaciones" style="list-style-type: none; padding: 0;"></ul>
+
+    <script>
+        let socket;
+
+        function conectar() {
+            const userId = document.getElementById('userId').value;
+            if (!userId) return alert('Ingresa un ID de usuario válido');
+
+            if (socket) socket.disconnect();
+            
+            // Usar la ruta relativa o absoluta configurada en Express
+            socket = io(window.location.origin);
+            
+            socket.on('connect', () => {
+                console.log('Conectado al servidor de sockets');
+                socket.emit('subscribe_notifications', userId);
+                agregarNotificacion('Sistema', 'Conectado al servidor y suscrito al canal del usuario: ' + userId);
+            });
+
+            socket.on('nueva_notificacion', (data) => {
+                console.log('Notificación recibida:', data);
+                agregarNotificacion(data.titulo, data.cuerpo);
+            });
+            
+            socket.on('disconnect', () => {
+                agregarNotificacion('Sistema', 'Desconectado del servidor.');
+            });
+        }
+
+        function agregarNotificacion(titulo, cuerpo) {
+            const ul = document.getElementById('notificaciones');
+            const li = document.createElement('li');
+            li.style.padding = '10px';
+            li.style.marginBottom = '5px';
+            li.style.border = '1px solid #ccc';
+            li.style.borderRadius = '5px';
+            li.style.backgroundColor = '#f9f9f9';
+            li.innerHTML = `<strong>${titulo}</strong> <br/> ${cuerpo} <br/> <em style="font-size: 0.8em; color: #666;">${new Date().toLocaleTimeString()}</em>`;
+            ul.prepend(li);
+        }
+    </script>
+</body>
+</html>
